@@ -8,16 +8,18 @@ function load(){if(D)return Promise.resolve(D);if(loading)return loading;loading
  j.boards.forEach(function(b){var st=j.states[b.st]||{name:b.st};b._st=st.name;b._u=st.url;
   b._id=norm(b.id);b._city=norm(b.city);b._area=norm(b.area);b._loc=norm(b.loc);b._stn=norm(st.name);b._code=norm(b.st);b._t=norm(b.t.join(" "));
   b._all=[b._id,b._city,b._area,b._loc,b._stn,b._code,b._t].join(" | ")});D=j;return j});return loading}
+function wp(h,t){return(" "+h).indexOf(" "+t)>-1}
 function score(b,toks,raw){
  var s=0,i,t;
  for(i=0;i<toks.length;i++){t=toks[i];var h=0;
   if(b._id===t||b._id.replace(/^ej-/,"")===t)h=100;
   else if(/^\d+$/.test(t)&&b._id.slice(-4).replace(/^0+/,"")===t.replace(/^0+/,""))h=60;
-  else if(b._id.indexOf(t)>-1)h=50;
   else if(b._code===t)h=40;
-  else if(b._city===t)h=45;else if(b._city.indexOf(t)===0)h=38;else if(b._city.indexOf(t)>-1)h=25;
-  else if(b._stn===t)h=40;else if(b._stn.indexOf(t)===0)h=30;
-  else if(b._area.indexOf(t)>-1)h=22;
+  else if(t.length<3)h=0;
+  else if(b._id.indexOf(t)>-1)h=50;
+  else if(b._city===t)h=45;else if(b._city.indexOf(t)===0)h=38;else if(wp(b._city,t))h=30;
+  else if(b._stn===t)h=40;else if(wp(b._stn,t))h=30;
+  else if(wp(b._area,t))h=24;else if(b._area.indexOf(t)>-1)h=18;
   else if(b._loc.indexOf(t)>-1)h=14;
   else if(b._t.indexOf(t)>-1)h=8;
   if(!h)return 0;s+=h}
@@ -25,7 +27,7 @@ function score(b,toks,raw){
  return s}
 function search(q){
  var raw=norm(q).trim().replace(/\s+/g," ");if(!raw)return[];
- var toks=raw.replace(/[,]/g," ").split(" ").filter(Boolean);
+ var toks=raw.replace(/[,]/g," ").split(" ").filter(Boolean).map(function(t){var m=t.match(/^ej-?([a-z]{2})-?(\d{1,4})$/);return m?"ej-"+m[1]+"-"+("0000"+m[2]).slice(-4):t});
  var out=[];D.boards.forEach(function(b){var s=score(b,toks,raw);if(s)out.push([s,b])});
  out.sort(function(a,b){return b[0]-a[0]||(a[1].id<b[1].id?-1:1)});return out.map(function(x){return x[1]})}
 var CSS='#ejs-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:0 4px;padding:0;background:none!important;border:0;cursor:pointer;color:inherit!important;border-radius:50%}#ejs-btn:hover{background:rgba(127,127,127,.18)!important}#ejs-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}#ejs-btn.ejs-float{position:fixed;left:14px;bottom:14px;z-index:99990;width:48px;height:48px;background:#0b0b0b!important;color:#fff!important;box-shadow:0 4px 16px rgba(0,0,0,.3)}'+
